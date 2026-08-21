@@ -1,0 +1,212 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block title %}Platform Analytics & Marketplace GMV | {{ SITE_NAME }}{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+
+    <!-- Header & Action Buttons -->
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+        <div>
+            <span class="badge bg-dark text-white font-monospace mb-1">Superadmin Command Center</span>
+            <h2 class="fw-bold mb-0 text-dark">Marketplace GMV & Platform Analytics</h2>
+            <small class="text-muted">Global real-time metrics across all vendors, categories, customers, and orders</small>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="{% url 'analytics:export_orders' %}" class="btn btn-outline-dark btn-sm">
+                <i class="bi bi-file-earmark-spreadsheet me-1"></i> Export Orders CSV
+            </a>
+            <a href="{% url 'analytics:export_payouts' %}" class="btn btn-outline-primary btn-sm">
+                <i class="bi bi-wallet2 me-1"></i> Export Vendor Payouts CSV
+            </a>
+            <a href="/admin/" target="_blank" class="btn btn-amazon-primary btn-sm">
+                <i class="bi bi-shield-lock me-1"></i> Django Admin
+            </a>
+        </div>
+    </div>
+
+    <!-- Executive Platform KPI Cards -->
+    <div class="row g-3 mb-4">
+        
+        <!-- Marketplace GMV -->
+        <div class="col-sm-6 col-lg-3">
+            <div class="card card-premium p-3 border-start border-4 border-primary h-100">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="small text-muted text-uppercase fw-bold">Marketplace GMV</span>
+                    <i class="bi bi-graph-up-arrow fs-4 text-primary"></i>
+                </div>
+                <h3 class="fw-bold text-dark mb-0">{{ CURRENCY_SYMBOL }}{{ kpis.gross_gmv|intcomma }}</h3>
+                <small class="text-muted">Total gross merchandise value</small>
+            </div>
+        </div>
+
+        <!-- Net Platform Revenue -->
+        <div class="col-sm-6 col-lg-3">
+            <div class="card card-premium p-3 border-start border-4 border-success h-100">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="small text-muted text-uppercase fw-bold">Platform Revenue</span>
+                    <i class="bi bi-cash-stack fs-4 text-success"></i>
+                </div>
+                <h3 class="fw-bold text-success mb-0">{{ CURRENCY_SYMBOL }}{{ kpis.platform_commission|intcomma }}</h3>
+                <small class="text-muted">Accumulated commissions earned</small>
+            </div>
+        </div>
+
+        <!-- Vendor Payouts Settled -->
+        <div class="col-sm-6 col-lg-3">
+            <div class="card card-premium p-3 border-start border-4 border-info h-100">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="small text-muted text-uppercase fw-bold">Vendor Payouts</span>
+                    <i class="bi bi-building-check fs-4 text-info"></i>
+                </div>
+                <h3 class="fw-bold text-dark mb-0">{{ CURRENCY_SYMBOL }}{{ kpis.vendor_payouts|intcomma }}</h3>
+                <small class="text-muted">Net liabilities to {{ kpis.total_vendors }} active sellers</small>
+            </div>
+        </div>
+
+        <!-- Active Marketplace Network -->
+        <div class="col-sm-6 col-lg-3">
+            <div class="card card-premium p-3 border-start border-4 border-warning h-100">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="small text-muted text-uppercase fw-bold">Platform Network</span>
+                    <i class="bi bi-people-fill fs-4 text-warning"></i>
+                </div>
+                <h3 class="fw-bold text-dark mb-0">{{ kpis.total_orders }} <small class="fs-6 text-muted">Orders</small></h3>
+                <small class="text-muted">{{ kpis.total_customers }} buyers &bull; {{ kpis.total_products }} active items</small>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Sales Velocity & Order Funnel -->
+    <div class="row g-4 mb-4">
+        
+        <!-- 7-Day Velocity Chart -->
+        <div class="col-lg-8">
+            <div class="card card-premium p-4 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="fw-bold mb-0"><i class="bi bi-bar-chart-fill text-primary me-2"></i>7-Day Platform Sales Velocity</h5>
+                    <span class="badge bg-light text-dark border">GMV & Platform Cut</span>
+                </div>
+
+                <div class="d-flex align-items-end justify-content-between gap-2 pt-4 pb-2" style="min-height: 200px;">
+                    {% for day in sales_velocity %}
+                    <div class="d-flex flex-column align-items-center flex-grow-1" style="height: 100%;">
+                        <div class="small fw-bold text-dark mb-1" style="font-size: 0.7rem;">₹{{ day.gmv|floatformat:0 }}</div>
+                        <div class="w-100 bg-light rounded position-relative d-flex align-items-end" style="height: 120px;">
+                            <div class="bg-primary rounded-bottom w-100" style="height: {% if day.gmv > 0 %}85%{% else %}4px{% endif %}; opacity: 0.85;"></div>
+                        </div>
+                        <span class="small text-muted mt-2 text-nowrap" style="font-size: 0.7rem;">{{ day.date }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Order Funnel -->
+        <div class="col-lg-4">
+            <div class="card card-premium p-4 h-100">
+                <h5 class="fw-bold mb-3">Order Status Funnel</h5>
+
+                <div class="d-flex flex-column gap-3">
+                    <div class="d-flex justify-content-between align-items-center p-2 rounded bg-light">
+                        <span class="small fw-semibold"><i class="bi bi-check2-circle text-primary me-2"></i> Confirmed Orders</span>
+                        <span class="badge bg-primary fs-6">{{ order_funnel.CONFIRMED }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center p-2 rounded bg-light">
+                        <span class="small fw-semibold"><i class="bi bi-box-seam text-warning me-2"></i> In Processing</span>
+                        <span class="badge bg-warning text-dark fs-6">{{ order_funnel.PROCESSING }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center p-2 rounded bg-light">
+                        <span class="small fw-semibold"><i class="bi bi-truck text-info me-2"></i> In Transit</span>
+                        <span class="badge bg-info text-dark fs-6">{{ order_funnel.SHIPPED }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center p-2 rounded bg-light">
+                        <span class="small fw-semibold"><i class="bi bi-patch-check text-success me-2"></i> Successfully Delivered</span>
+                        <span class="badge bg-success fs-6">{{ order_funnel.DELIVERED }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center p-2 rounded bg-light">
+                        <span class="small fw-semibold"><i class="bi bi-x-circle text-danger me-2"></i> Cancelled</span>
+                        <span class="badge bg-danger fs-6">{{ order_funnel.CANCELLED }}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Vendor Revenue Leaderboard & Category Revenue -->
+    <div class="row g-4">
+        
+        <!-- Vendor Leaderboard -->
+        <div class="col-lg-8">
+            <div class="card card-premium p-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="fw-bold mb-0"><i class="bi bi-trophy-fill text-warning me-2"></i>Top Vendor Revenue Leaderboard</h5>
+                    <span class="small text-muted">Ranked by Gross GMV</span>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0 small">
+                        <thead class="table-light">
+                            <tr>
+                                <th>#</th>
+                                <th>Storefront</th>
+                                <th>Commission</th>
+                                <th>Gross GMV</th>
+                                <th>Commission Earned</th>
+                                <th>Delivered Orders</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for v in leaderboard %}
+                            <tr>
+                                <td class="fw-bold text-muted">{{ forloop.counter }}</td>
+                                <td>
+                                    <a href="{% url 'vendors:store_detail' v.slug %}" class="fw-bold text-dark text-decoration-none" target="_blank">
+                                        {{ v.store_name }} <i class="bi bi-box-arrow-up-right small text-muted"></i>
+                                    </a>
+                                    <div class="text-muted" style="font-size: 0.7rem;">{{ v.total_products }} listed products</div>
+                                </td>
+                                <td><span class="badge bg-light text-dark border">{{ v.commission_percentage }}%</span></td>
+                                <td class="fw-bold text-dark">{{ CURRENCY_SYMBOL }}{{ v.gmv|intcomma }}</td>
+                                <td class="fw-bold text-success">{{ CURRENCY_SYMBOL }}{{ v.commission|intcomma }}</td>
+                                <td><span class="badge bg-success-subtle text-success border border-success-subtle">{{ v.completed_orders }} delivered</span></td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="6" class="text-center py-4 text-muted">No vendor sales recorded yet.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Category Revenue Breakdown -->
+        <div class="col-lg-4">
+            <div class="card card-premium p-4">
+                <h5 class="fw-bold mb-3"><i class="bi bi-pie-chart-fill text-primary me-2"></i>Category Revenue</h5>
+
+                <div class="d-flex flex-column gap-3">
+                    {% for cat in category_dist %}
+                    <div class="p-2 border rounded bg-light">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <strong class="small text-dark">{{ cat.name }}</strong>
+                            <span class="fw-bold text-dark small">{{ CURRENCY_SYMBOL }}{{ cat.revenue|intcomma }}</span>
+                        </div>
+                        <div class="small text-muted" style="font-size: 0.75rem;">{{ cat.units_sold }} units purchased</div>
+                    </div>
+                    {% empty %}
+                    <div class="text-muted small py-3 text-center">No category sales recorded yet.</div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+</div>
+{% endblock %}

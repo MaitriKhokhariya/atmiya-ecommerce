@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block title %}Your Orders & Purchases | {{ SITE_NAME }}{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a href="{% url 'accounts:profile' %}" class="text-decoration-none">Your Account</a></li>
+            <li class="breadcrumb-item active" aria-current="page">Your Orders</li>
+        </ol>
+    </nav>
+
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+        <h3 class="fw-bold mb-0">Your Orders</h3>
+        <span class="text-muted small">Showing all {{ orders.count }} placed orders</span>
+    </div>
+
+    <!-- Orders List -->
+    {% for order in orders %}
+    <div class="card card-premium mb-4 overflow-hidden">
+        
+        <!-- Order Header Strip -->
+        <div class="p-3 bg-light border-bottom d-flex justify-content-between align-items-center flex-wrap gap-3">
+            <div class="d-flex gap-4 flex-wrap">
+                <div>
+                    <div class="small text-muted text-uppercase fw-bold" style="font-size: 0.7rem;">ORDER PLACED</div>
+                    <div class="small fw-semibold text-dark">{{ order.created_at|date:"d F Y" }}</div>
+                </div>
+                <div>
+                    <div class="small text-muted text-uppercase fw-bold" style="font-size: 0.7rem;">TOTAL</div>
+                    <div class="small fw-semibold text-dark">{{ CURRENCY_SYMBOL }}{{ order.grand_total|intcomma }}</div>
+                </div>
+                <div>
+                    <div class="small text-muted text-uppercase fw-bold" style="font-size: 0.7rem;">SHIP TO</div>
+                    <div class="small fw-semibold text-dark">{{ order.shipping_full_name }}</div>
+                </div>
+            </div>
+            <div class="text-md-end">
+                <div class="small text-muted text-uppercase fw-bold" style="font-size: 0.7rem;">ORDER # {{ order.order_number }}</div>
+                <a href="{% url 'orders:order_detail' order.order_number %}" class="small text-primary text-decoration-none fw-semibold">View Order Details &rarr;</a>
+            </div>
+        </div>
+
+        <!-- Sub-Orders & Line Items -->
+        <div class="p-4">
+            {% for sub in order.sub_orders.all %}
+            <div class="mb-3 pb-3 {% if not forloop.last %}border-bottom{% endif %}">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle">
+                        Seller: <strong>{{ sub.vendor.store_name }}</strong> &bull; Sub-Order: {{ sub.sub_order_number }}
+                    </span>
+                    <span class="badge {% if sub.status == 'DELIVERED' %}bg-success{% elif sub.status == 'CANCELLED' %}bg-danger{% else %}bg-primary{% endif %}">
+                        {{ sub.get_status_display }}
+                    </span>
+                </div>
+
+                {% for item in sub.items.all %}
+                <div class="d-flex justify-content-between align-items-center py-1">
+                    <div>
+                        <span class="fw-bold text-dark">{{ item.product_name }}</span>
+                        <span class="text-muted small">(&times;{{ item.quantity }})</span>
+                    </div>
+                    <div class="small fw-semibold text-dark">
+                        {{ CURRENCY_SYMBOL }}{{ item.total_price|intcomma }}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% endfor %}
+        </div>
+
+    </div>
+    {% empty %}
+    <div class="card card-premium p-5 text-center">
+        <i class="bi bi-box-seam fs-1 text-muted d-block mb-3"></i>
+        <h4 class="fw-bold mb-2">No orders placed yet</h4>
+        <p class="text-muted small mb-4">When you purchase items on Atmiya, your order history and tracking will appear here.</p>
+        <div>
+            <a href="{% url 'catalog:product_list' %}" class="btn btn-amazon-primary px-4 py-2 fw-bold">
+                Start Shopping &rarr;
+            </a>
+        </div>
+    </div>
+    {% endfor %}
+
+</div>
+{% endblock %}

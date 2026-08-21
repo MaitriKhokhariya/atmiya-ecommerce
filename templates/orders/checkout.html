@@ -1,0 +1,206 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block title %}Checkout | {{ SITE_NAME }}{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a href="{% url 'catalog:home' %}" class="text-decoration-none">Home</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'cart:cart_detail' %}" class="text-decoration-none">Cart</a></li>
+            <li class="breadcrumb-item active" aria-current="page">Checkout</li>
+        </ol>
+    </nav>
+
+    <h2 class="fw-bold mb-4"><i class="bi bi-shield-check text-success me-2"></i>Secure Checkout</h2>
+
+    <form method="POST">
+        {% csrf_token %}
+        <div class="row g-4">
+            
+            <!-- Left: Address & Payment Selection -->
+            <div class="col-lg-8">
+                
+                <!-- Step 1: Delivery Address -->
+                <div class="card card-premium p-4 mb-4">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h5 class="fw-bold mb-0"><span class="badge bg-amazon-primary text-dark me-2">1</span> Select Delivery Address</h5>
+                        <a href="{% url 'accounts:address_add' %}?next={% url 'orders:checkout' %}" class="btn btn-sm btn-outline-primary">
+                            <i class="bi bi-plus-circle me-1"></i> Add New Address
+                        </a>
+                    </div>
+
+                    {% if addresses %}
+                        <div class="row g-3">
+                            {% for addr in addresses %}
+                            <div class="col-md-6">
+                                <label class="card p-3 h-100 border {% if addr == default_address or forloop.first %}border-primary bg-light shadow-sm{% endif %} cursor-pointer position-relative">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" name="shipping_address_id" value="{{ addr.id }}" {% if addr == default_address or forloop.first %}checked{% endif %} required>
+                                        <div class="ms-2">
+                                            <div class="fw-bold text-dark">{{ addr.full_name }}</div>
+                                            <div class="small text-muted mb-1">{{ addr.address_line_1 }}{% if addr.address_line_2 %}, {{ addr.address_line_2 }}{% endif %}</div>
+                                            <div class="small text-muted">{{ addr.city }}, {{ addr.state }} - {{ addr.postal_code }}</div>
+                                            <div class="small text-muted">Phone: <strong>{{ addr.phone_number }}</strong></div>
+                                            {% if addr.is_default %}
+                                                <span class="badge bg-primary mt-2">Default Address</span>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </label>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <div class="alert alert-warning">
+                            You have no saved addresses. Please <a href="{% url 'accounts:address_add' %}?next={% url 'orders:checkout' %}" class="fw-bold">add a delivery address</a> to place your order.
+                        </div>
+                    {% endif %}
+                </div>
+
+                <!-- Step 2: Payment Method -->
+                <div class="card card-premium p-4 mb-4">
+                    <h5 class="fw-bold mb-3"><span class="badge bg-amazon-primary text-dark me-2">2</span> Payment Method</h5>
+                    
+                    <div class="d-flex flex-column gap-3">
+                        <label class="card p-3 border cursor-pointer">
+                            <div class="form-check d-flex align-items-center justify-content-between">
+                                <div class="d-flex align-items-center">
+                                    <input class="form-check-input me-3" type="radio" name="payment_method" value="COD" checked>
+                                    <div>
+                                        <div class="fw-bold text-dark">Cash on Delivery (COD)</div>
+                                        <div class="small text-muted">Pay with cash or UPI at your doorstep upon delivery.</div>
+                                    </div>
+                                </div>
+                                <i class="bi bi-cash-stack fs-3 text-success"></i>
+                            </div>
+                        </label>
+
+                        <label class="card p-3 border cursor-pointer">
+                            <div class="form-check d-flex align-items-center justify-content-between">
+                                <div class="d-flex align-items-center">
+                                    <input class="form-check-input me-3" type="radio" name="payment_method" value="RAZORPAY">
+                                    <div>
+                                        <div class="fw-bold text-dark">Online Payment via Razorpay</div>
+                                        <div class="small text-muted">UPI (GPay, PhonePe, Paytm), Net Banking, Debit/Credit Cards.</div>
+                                    </div>
+                                </div>
+                                <i class="bi bi-qr-code-scan fs-3 text-primary"></i>
+                            </div>
+                        </label>
+
+                        <label class="card p-3 border cursor-pointer">
+                            <div class="form-check d-flex align-items-center justify-content-between">
+                                <div class="d-flex align-items-center">
+                                    <input class="form-check-input me-3" type="radio" name="payment_method" value="STRIPE">
+                                    <div>
+                                        <div class="fw-bold text-dark">International Cards via Stripe</div>
+                                        <div class="small text-muted">Visa, Mastercard, American Express, Apple Pay.</div>
+                                    </div>
+                                </div>
+                                <i class="bi bi-credit-card-2-front-fill fs-3 text-secondary"></i>
+                            </div>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Step 3: Review Items & Delivery Batches -->
+                <div class="card card-premium p-4">
+                    <h5 class="fw-bold mb-3"><span class="badge bg-amazon-primary text-dark me-2">3</span> Review Items & Delivery Batches</h5>
+                    <div class="alert alert-light border small text-muted mb-3">
+                        <i class="bi bi-truck me-1 text-primary"></i> Multi-Vendor Dispatch: Items will be packed and shipped directly by respective brand sellers.
+                    </div>
+
+                    {% for item in items %}
+                    <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
+                        <div class="d-flex align-items-center gap-3">
+                            <div style="width: 45px; height: 45px;" class="bg-light rounded d-flex align-items-center justify-content-center">
+                                <i class="bi bi-box text-muted"></i>
+                            </div>
+                            <div>
+                                <h6 class="fw-bold mb-0 text-dark">{{ item.product.name }}</h6>
+                                <small class="text-muted">
+                                    Qty: <strong>{{ item.quantity }}</strong> &bull; Sold by: <strong class="text-dark">{{ item.product.vendor.store_name }}</strong>
+                                    {% if item.variant %} &bull; Variant: {{ item.variant.name }}{% endif %}
+                                </small>
+                            </div>
+                        </div>
+                        <div class="fw-bold text-dark">
+                            {{ CURRENCY_SYMBOL }}{{ item.total_price|intcomma }}
+                        </div>
+                    </div>
+                    {% endfor %}
+
+                    <div class="mt-3">
+                        <label class="form-label small fw-bold">Delivery Instructions / Customer Notes (Optional)</label>
+                        <textarea name="customer_notes" class="form-control" rows="2" placeholder="e.g. Leave parcel at front desk or call before arrival"></textarea>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Right: Order Summary Box -->
+            <div class="col-lg-4">
+                <div class="card card-premium p-4 position-sticky" style="top: 80px;">
+                    <h5 class="fw-bold mb-3">Order Summary</h5>
+
+                    <div class="d-flex justify-content-between small text-muted mb-2">
+                        <span>Items Total (M.R.P.):</span>
+                        <span>{{ CURRENCY_SYMBOL }}{{ cart.subtotal|intcomma }}</span>
+                    </div>
+
+                    {% if cart.discount_total > 0 %}
+                    <div class="d-flex justify-content-between small text-danger mb-2">
+                        <span>Catalog Savings:</span>
+                        <span>-{{ CURRENCY_SYMBOL }}{{ cart.discount_total|intcomma }}</span>
+                    </div>
+                    {% endif %}
+
+                    {% if cart.coupon_discount > 0 %}
+                    <div class="d-flex justify-content-between small text-success mb-2 fw-bold">
+                        <span>Coupon Savings ({{ cart.coupon.code }}):</span>
+                        <span>-{{ CURRENCY_SYMBOL }}{{ cart.coupon_discount|intcomma }}</span>
+                    </div>
+                    {% endif %}
+
+                    <div class="d-flex justify-content-between small text-muted mb-2">
+                        <span>Estimated GST / Tax:</span>
+                        <span>{{ CURRENCY_SYMBOL }}{{ cart.tax_total|intcomma }}</span>
+                    </div>
+
+                    <div class="d-flex justify-content-between small text-muted mb-3">
+                        <span>Delivery Fee:</span>
+                        <span>
+                            {% if cart.shipping_total == 0 %}
+                                <strong class="text-success">FREE</strong>
+                            {% else %}
+                                {{ CURRENCY_SYMBOL }}{{ cart.shipping_total|intcomma }}
+                            {% endif %}
+                        </span>
+                    </div>
+
+                    <hr class="my-3">
+
+                    <div class="d-flex justify-content-between fs-5 fw-bold text-dark mb-4">
+                        <span>Order Total:</span>
+                        <span class="text-danger">{{ CURRENCY_SYMBOL }}{{ cart.grand_total|intcomma }}</span>
+                    </div>
+
+                    <button type="submit" class="btn btn-amazon-primary w-100 py-3 fw-bold fs-6 mb-3" {% if not addresses %}disabled{% endif %}>
+                        <i class="bi bi-bag-check-fill me-1"></i> Place Your Order
+                    </button>
+
+                    <div class="text-center text-muted" style="font-size: 0.75rem;">
+                        By placing your order, you agree to Atmiya's <a href="#" class="text-decoration-none">Conditions of Use</a> and <a href="#" class="text-decoration-none">Privacy Notice</a>.
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </form>
+
+</div>
+{% endblock %}

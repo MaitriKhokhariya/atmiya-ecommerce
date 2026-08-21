@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block title %}Products Catalog | {{ SITE_NAME }}{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+
+    <!-- Breadcrumbs -->
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a href="{% url 'catalog:home' %}" class="text-decoration-none">Home</a></li>
+            {% if active_category %}
+                {% if active_category.parent %}
+                    <li class="breadcrumb-item"><a href="{% url 'catalog:product_list' %}?category={{ active_category.parent.slug }}" class="text-decoration-none">{{ active_category.parent.name }}</a></li>
+                {% endif %}
+                <li class="breadcrumb-item active" aria-current="page">{{ active_category.name }}</li>
+            {% else %}
+                <li class="breadcrumb-item active" aria-current="page">All Products</li>
+            {% endif %}
+        </ol>
+    </nav>
+
+    <div class="row g-4">
+        
+        <!-- Filter Sidebar -->
+        <div class="col-lg-3">
+            <div class="card card-premium p-3">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="fw-bold mb-0">Filters</h5>
+                    <a href="{% url 'catalog:product_list' %}" class="small text-decoration-none text-danger">Clear All</a>
+                </div>
+
+                <form method="GET" action="{% url 'catalog:product_list' %}" id="filterForm">
+                    {% if query %}
+                        <input type="hidden" name="q" value="{{ query }}">
+                    {% endif %}
+
+                    <!-- Category Filter -->
+                    <div class="mb-4">
+                        <h6 class="fw-bold small text-dark mb-2">Category</h6>
+                        <div class="d-flex flex-column gap-1" style="max-height: 200px; overflow-y: auto;">
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="category" value="" id="cat_all" {% if not selected_category %}checked{% endif %} onchange="this.form.submit()">
+                                <label class="form-check-label small" for="cat_all">All Categories</label>
+                            </div>
+                            {% for cat in categories %}
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="category" value="{{ cat.slug }}" id="cat_{{ cat.id }}" {% if selected_category == cat.slug %}checked{% endif %} onchange="this.form.submit()">
+                                <label class="form-check-label small" for="cat_{{ cat.id }}">{{ cat.name }}</label>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <!-- Brand Filter -->
+                    {% if brands %}
+                    <div class="mb-4">
+                        <h6 class="fw-bold small text-dark mb-2">Brand</h6>
+                        <div class="d-flex flex-column gap-1" style="max-height: 180px; overflow-y: auto;">
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="brand" value="" id="brand_all" {% if not selected_brand %}checked{% endif %} onchange="this.form.submit()">
+                                <label class="form-check-label small" for="brand_all">All Brands</label>
+                            </div>
+                            {% for b in brands %}
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="brand" value="{{ b }}" id="brand_{{ forloop.counter }}" {% if selected_brand == b %}checked{% endif %} onchange="this.form.submit()">
+                                <label class="form-check-label small" for="brand_{{ forloop.counter }}">{{ b }}</label>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <!-- Price Range Filter -->
+                    <div class="mb-4">
+                        <h6 class="fw-bold small text-dark mb-2">Price Range ({{ CURRENCY_SYMBOL }})</h6>
+                        <div class="row g-2 align-items-center mb-2">
+                            <div class="col-5">
+                                <input type="number" name="min_price" class="form-control form-control-sm" placeholder="Min" value="{{ min_price|default:'' }}">
+                            </div>
+                            <div class="col-2 text-center text-muted small">to</div>
+                            <div class="col-5">
+                                <input type="number" name="max_price" class="form-control form-control-sm" placeholder="Max" value="{{ max_price|default:'' }}">
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-sm btn-outline-dark w-100">Apply Price</button>
+                    </div>
+
+                </form>
+            </div>
+        </div>
+
+        <!-- Product Grid & Sorting -->
+        <div class="col-lg-9">
+            
+            <!-- Top Controls Bar -->
+            <div class="card card-premium p-3 mb-4 d-flex flex-row align-items-center justify-content-between flex-wrap gap-2">
+                <div class="small text-muted">
+                    Showing <strong class="text-dark">{{ page_obj.paginator.count }}</strong> products
+                    {% if query %}for "<strong>{{ query }}</strong>"{% endif %}
+                </div>
+
+                <div class="d-flex align-items-center gap-2">
+                    <label class="small text-muted text-nowrap mb-0">Sort by:</label>
+                    <select class="form-select form-select-sm" style="width: auto;" onchange="location = this.value;">
+                        <option value="?{% if selected_category %}category={{ selected_category }}&{% endif %}{% if selected_brand %}brand={{ selected_brand }}&{% endif %}sort=newest" {% if selected_sort == 'newest' %}selected{% endif %}>Newest Arrivals</option>
+                        <option value="?{% if selected_category %}category={{ selected_category }}&{% endif %}{% if selected_brand %}brand={{ selected_brand }}&{% endif %}sort=price_asc" {% if selected_sort == 'price_asc' %}selected{% endif %}>Price: Low to High</option>
+                        <option value="?{% if selected_category %}category={{ selected_category }}&{% endif %}{% if selected_brand %}brand={{ selected_brand }}&{% endif %}sort=price_desc" {% if selected_sort == 'price_desc' %}selected{% endif %}>Price: High to Low</option>
+                        <option value="?{% if selected_category %}category={{ selected_category }}&{% endif %}{% if selected_brand %}brand={{ selected_brand }}&{% endif %}sort=rating" {% if selected_sort == 'rating' %}selected{% endif %}>Avg. Customer Review</option>
+                        <option value="?{% if selected_category %}category={{ selected_category }}&{% endif %}{% if selected_brand %}brand={{ selected_brand }}&{% endif %}sort=popular" {% if selected_sort == 'popular' %}selected{% endif %}>Most Popular</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Product Grid -->
+            <div class="row g-3 row-cols-1 row-cols-sm-2 row-cols-md-3">
+                {% for product in products %}
+                <div class="col">
+                    {% include "components/product_card.html" with product=product %}
+                </div>
+                {% empty %}
+                <div class="col-12 text-center py-5 bg-white rounded-3 border">
+                    <i class="bi bi-search fs-1 text-muted d-block mb-3"></i>
+                    <h5>No products match your criteria</h5>
+                    <p class="small text-muted">Try adjusting your filters or search query.</p>
+                    <a href="{% url 'catalog:product_list' %}" class="btn btn-amazon-primary">View All Products</a>
+                </div>
+                {% endfor %}
+            </div>
+
+            <!-- Pagination Controls -->
+            {% if page_obj.has_other_pages %}
+            <nav aria-label="Page navigation" class="mt-4">
+                <ul class="pagination justify-content-center">
+                    {% if page_obj.has_previous %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if selected_category %}&category={{ selected_category }}{% endif %}{% if selected_brand %}&brand={{ selected_brand }}{% endif %}{% if selected_sort %}&sort={{ selected_sort }}{% endif %}{% if query %}&q={{ query }}{% endif %}">&laquo; Previous</a>
+                        </li>
+                    {% endif %}
+
+                    {% for num in page_obj.paginator.page_range %}
+                        {% if page_obj.number == num %}
+                            <li class="page-item active"><span class="page-link bg-warning border-warning text-dark fw-bold">{{ num }}</span></li>
+                        {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                            <li class="page-item"><a class="page-link" href="?page={{ num }}{% if selected_category %}&category={{ selected_category }}{% endif %}{% if selected_brand %}&brand={{ selected_brand }}{% endif %}{% if selected_sort %}&sort={{ selected_sort }}{% endif %}{% if query %}&q={{ query }}{% endif %}">{{ num }}</a></li>
+                        {% endif %}
+                    {% endfor %}
+
+                    {% if page_obj.has_next %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if selected_category %}&category={{ selected_category }}{% endif %}{% if selected_brand %}&brand={{ selected_brand }}{% endif %}{% if selected_sort %}&sort={{ selected_sort }}{% endif %}{% if query %}&q={{ query }}{% endif %}">Next &raquo;</a>
+                        </li>
+                    {% endif %}
+                </ul>
+            </nav>
+            {% endif %}
+
+        </div>
+    </div>
+
+</div>
+{% endblock %}

@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+
+{% block title %}Verified Marketplace Stores | {{ SITE_NAME }}{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+
+    <!-- Store Directory Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+        <div>
+            <h3 class="fw-bold mb-1">Featured Brand Stores</h3>
+            <p class="text-muted mb-0">Browse trusted, verified independent sellers and brands on Atmiya</p>
+        </div>
+        <a href="{% url 'vendors:apply' %}" class="btn btn-amazon-primary">
+            <i class="bi bi-shop me-1"></i> Open Your Store
+        </a>
+    </div>
+
+    <!-- Vendor Store Cards Grid -->
+    <div class="row g-4 mb-4">
+        {% for vendor in vendors %}
+        <div class="col-md-6 col-lg-4">
+            <div class="card card-premium h-100 overflow-hidden d-flex flex-column justify-content-between">
+                
+                <!-- Store Banner & Avatar -->
+                <div class="position-relative bg-light" style="height: 100px; background: linear-gradient(135deg, #232f3e 0%, #37475a 100%);">
+                    {% if vendor.banner %}
+                        <img src="{{ vendor.banner.url }}" alt="{{ vendor.store_name }} banner" style="width: 100%; height: 100%; object-fit: cover;">
+                    {% endif %}
+                    
+                    <div class="position-absolute bottom-0 start-0 translate-middle-y ms-3">
+                        <div class="rounded-circle bg-white p-1 shadow-sm d-inline-flex" style="width: 60px; height: 60px;">
+                            {% if vendor.logo %}
+                                <img src="{{ vendor.logo.url }}" alt="{{ vendor.store_name }}" class="rounded-circle w-100 h-100" style="object-fit: contain;">
+                            {% else %}
+                                <div class="rounded-circle bg-warning text-dark w-100 h-100 d-flex align-items-center justify-content-center fw-bold fs-4">
+                                    {{ vendor.store_name|slice:":1" }}
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Store Info Body -->
+                <div class="p-3 pt-4 flex-grow-1">
+                    <div class="d-flex align-items-center gap-1 mb-1">
+                        <h5 class="fw-bold mb-0 text-dark">{{ vendor.store_name }}</h5>
+                        <i class="bi bi-patch-check-fill text-primary" title="Verified Seller"></i>
+                    </div>
+
+                    <p class="small text-muted mb-3 line-clamp-2" style="display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">
+                        {{ vendor.description|default:"Official brand store offering premium products on Atmiya Marketplace." }}
+                    </p>
+
+                    <div class="small text-muted mb-1">
+                        <i class="bi bi-envelope me-1"></i> {{ vendor.support_email }}
+                    </div>
+                    {% if vendor.support_phone %}
+                        <div class="small text-muted">
+                            <i class="bi bi-telephone me-1"></i> {{ vendor.support_phone }}
+                        </div>
+                    {% endif %}
+                </div>
+
+                <!-- Action Footer -->
+                <div class="p-3 border-top bg-light text-center">
+                    <a href="{% url 'vendors:store_detail' vendor.slug %}" class="btn btn-sm btn-amazon-secondary w-100 fw-bold">
+                        Visit Storefront &rarr;
+                    </a>
+                </div>
+
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-12">
+            <div class="alert alert-info text-center py-5">
+                <i class="bi bi-shop fs-1 text-muted d-block mb-3"></i>
+                <h5>No verified stores found at this time</h5>
+                <p class="small text-muted">Be the first brand to open a verified storefront on Atmiya.</p>
+                <a href="{% url 'vendors:apply' %}" class="btn btn-amazon-primary mt-2">Become a Seller</a>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+</div>
+{% endblock %}

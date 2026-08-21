@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block title %}Order Details #{{ order.order_number }} | {{ SITE_NAME }}{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a href="{% url 'accounts:profile' %}" class="text-decoration-none">Your Account</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'orders:order_history' %}" class="text-decoration-none">Your Orders</a></li>
+            <li class="breadcrumb-item active" aria-current="page">Order #{{ order.order_number }}</li>
+        </ol>
+    </nav>
+
+    <!-- Header info -->
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+        <div>
+            <h3 class="fw-bold mb-1">Order Details</h3>
+            <p class="text-muted small mb-0">Ordered on {{ order.created_at|date:"d F Y, H:i" }} &bull; Order # <span class="font-monospace text-dark fw-bold">{{ order.order_number }}</span></p>
+        </div>
+        <div class="d-flex gap-2">
+            {% if order.status != 'CANCELLED' and order.status != 'DELIVERED' and order.status != 'SHIPPED' %}
+            <button type="button" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#cancelOrderModal">
+                Cancel Order
+            </button>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Summary Box & Address Strip -->
+    <div class="row g-4 mb-4">
+        <div class="col-md-4">
+            <div class="card card-premium p-3 h-100">
+                <h6 class="fw-bold text-muted text-uppercase small mb-2">Shipping Address</h6>
+                <div class="fw-bold text-dark">{{ order.shipping_full_name }}</div>
+                <div class="small text-muted">{{ order.shipping_street_address }}{% if order.shipping_apartment %}, {{ order.shipping_apartment }}{% endif %}</div>
+                <div class="small text-muted">{{ order.shipping_city }}, {{ order.shipping_state }} - {{ order.shipping_postal_code }}</div>
+                <div class="small text-muted">Phone: {{ order.shipping_phone }}</div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card card-premium p-3 h-100">
+                <h6 class="fw-bold text-muted text-uppercase small mb-2">Payment Info</h6>
+                <div class="fw-bold text-dark mb-1">{{ order.get_payment_method_display }}</div>
+                <span class="badge {% if order.payment_status == 'PAID' %}bg-success{% else %}bg-warning text-dark{% endif %} mb-2">
+                    {{ order.get_payment_status_display }}
+                </span>
+                {% if order.applied_coupon_code %}
+                    <div class="small text-success fw-bold"><i class="bi bi-tag-fill me-1"></i> Coupon: {{ order.applied_coupon_code }}</div>
+                {% endif %}
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card card-premium p-3 h-100">
+                <h6 class="fw-bold text-muted text-uppercase small mb-2">Order Summary</h6>
+                <div class="d-flex justify-content-between small text-muted mb-1">
+                    <span>Items Subtotal:</span>
+                    <span>{{ CURRENCY_SYMBOL }}{{ order.subtotal|intcomma }}</span>
+                </div>
+                {% if order.discount_total > 0 %}
+                <div class="d-flex justify-content-between small text-danger mb-1">
+                    <span>Discounts:</span>
+                    <span>-{{ CURRENCY_SYMBOL }}{{ order.discount_total|intcomma }}</span>
+                </div>
+                {% endif %}
+                {% if order.coupon_discount > 0 %}
+                <div class="d-flex justify-content-between small text-success mb-1 fw-bold">
+                    <span>Coupon Promo:</span>
+                    <span>-{{ CURRENCY_SYMBOL }}{{ order.coupon_discount|intcomma }}</span>
+                </div>
+                {% endif %}
+                <div class="d-flex justify-content-between small text-muted mb-1">
+                    <span>Estimated GST:</span>
+                    <span>{{ CURRENCY_SYMBOL }}{{ order.tax_total|intcomma }}</span>
+                </div>
+                <div class="d-flex justify-content-between small text-muted mb-2">
+                    <span>Delivery:</span>
+                    <span>{% if order.shipping_total == 0 %}FREE{% else %}{{ CURRENCY_SYMBOL }}{{ order.shipping_total|intcomma }}{% endif %}</span>
+                </div>
+                <hr class="my-1">
+                <div class="d-flex justify-content-between fw-bold text-dark fs-6">
+                    <span>Grand Total:</span>
+                    <span class="text-danger">{{ CURRENCY_SYMBOL }}{{ order.grand_total|intcomma }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Vendor Sub-Orders Detail -->
+    <div class="card card-premium p-4">
+        <h5 class="fw-bold mb-3">Shipment Breakdown ({{ order.sub_orders.count }} Vendor Batches)</h5>
+
+        {% for sub in order.sub_orders.all %}
+        <div class="card p-3 mb-3 border bg-light">
+            <div class="d-flex justify-content-between align-items-center pb-2 border-bottom mb-3 flex-wrap gap-2">
+                <div>
+                    <span class="badge bg-dark font-monospace me-2">{{ sub.sub_order_number }}</span>
+                    <span class="fw-bold text-dark">Fulfilled by: {{ sub.vendor.store_name }}</span>
+                </div>
+                <div>
+                    <span class="badge {% if sub.status == 'DELIVERED' %}bg-success{% elif sub.status == 'CANCELLED' %}bg-danger{% else %}bg-primary{% endif %} me-2">
+                        {{ sub.get_status_display }}
+                    </span>
+                    {% if sub.tracking_number %}
+                        <span class="small text-muted font-monospace">Tracking: {{ sub.courier_partner }} #{{ sub.tracking_number }}</span>
+                    {% endif %}
+                </div>
+            </div>
+
+            {% for item in sub.items.all %}
+            <div class="d-flex justify-content-between align-items-center py-2 border-bottom">
+                <div>
+                    <h6 class="fw-bold mb-0 text-dark">{{ item.product_name }}</h6>
+                    <small class="text-muted">SKU: {{ item.sku }} &bull; Quantity: <strong>{{ item.quantity }}</strong></small>
+                </div>
+                <div class="fw-bold text-dark">
+                    {{ CURRENCY_SYMBOL }}{{ item.total_price|intcomma }}
+                </div>
+            </div>
+            {% endfor %}
+
+            <!-- Timeline Status History -->
+            <div class="pt-3">
+                <div class="small fw-bold text-muted mb-2"><i class="bi bi-clock-history me-1"></i> Fulfillment Progress:</div>
+                <div class="d-flex flex-column gap-1">
+                    {% for log in sub.status_history.all %}
+                    <div class="small text-muted">
+                        <span class="badge bg-light text-dark border me-1 font-monospace">{{ log.created_at|date:"d M, H:i" }}</span>
+                        <strong>{{ log.status }}</strong> &bull; {{ log.notes }}
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Cancel Order Modal -->
+    <div class="modal fade" id="cancelOrderModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <form action="{% url 'orders:order_cancel' order.order_number %}" method="POST">
+                    {% csrf_token %}
+                    <div class="modal-header">
+                        <h5 class="modal-title fw-bold">Cancel Order #{{ order.order_number }}</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <p class="text-muted small">Are you sure you want to cancel this order? Reserved items will be released back to store inventory.</p>
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold">Reason for cancellation</label>
+                            <select name="reason" class="form-select form-select-sm" required>
+                                <option value="Order created by mistake">Order created by mistake</option>
+                                <option value="Found cheaper price elsewhere">Found cheaper price elsewhere</option>
+                                <option value="Delivery time too long">Delivery time too long</option>
+                                <option value="Other">Other</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Close</button>
+                        <button type="submit" class="btn btn-sm btn-danger">Confirm Cancellation</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

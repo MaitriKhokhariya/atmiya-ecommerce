@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+
+{% block title %}Manage Product Images - {{ product.name }} | {{ SITE_NAME }}{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a href="{% url 'vendors:dashboard' %}" class="text-decoration-none">Seller Central</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'vendors:products_manage' %}" class="text-decoration-none">Manage Products</a></li>
+            <li class="breadcrumb-item active" aria-current="page">Gallery Images</li>
+        </ol>
+    </nav>
+
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+        <div>
+            <h3 class="fw-bold mb-1">Product Media Gallery</h3>
+            <p class="text-muted small mb-0">Managing photos for: <strong>{{ product.name }}</strong> (SKU: <code>{{ product.sku }}</code>)</p>
+        </div>
+        <a href="{% url 'vendors:products_manage' %}" class="btn btn-outline-dark btn-sm">
+            <i class="bi bi-arrow-left me-1"></i> Back to Products
+        </a>
+    </div>
+
+    <!-- Upload Box -->
+    <div class="card card-premium p-4 mb-4 bg-light border-0">
+        <h5 class="fw-bold mb-2"><i class="bi bi-cloud-arrow-up-fill text-primary me-2"></i>Upload New Product Images</h5>
+        <p class="small text-muted mb-3">All images are automatically compressed, EXIF metadata stripped, and converted to high-efficiency WebP format for fast marketplace rendering.</p>
+
+        <form action="{% url 'vendors:product_images' product.id %}" method="POST" enctype="multipart/form-data">
+            {% csrf_token %}
+            <div class="row g-3 align-items-center">
+                <div class="col-md-8">
+                    <input type="file" name="images" class="form-control" multiple accept="image/jpeg,image/png,image/webp,image/avif" required>
+                    <div class="form-text small">Select one or multiple JPEG, PNG, or WebP images.</div>
+                </div>
+                <div class="col-md-4">
+                    <button type="submit" class="btn btn-amazon-primary w-100">
+                        <i class="bi bi-upload me-1"></i> Process & Save Images
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <!-- Existing Gallery Images -->
+    <h5 class="fw-bold mb-3">Current Gallery Images ({{ images.count }})</h5>
+
+    <div class="row g-3 row-cols-1 row-cols-sm-2 row-cols-md-4">
+        {% for img in images %}
+        <div class="col">
+            <div class="card card-premium p-2 h-100 text-center position-relative">
+                {% if img.is_primary %}
+                <span class="badge bg-warning text-dark position-absolute top-0 start-0 m-2 shadow-sm">
+                    <i class="bi bi-star-fill me-1"></i> Primary Cover
+                </span>
+                {% endif %}
+
+                <img src="{{ img.image.url }}" alt="{{ img.alt_text }}" class="img-fluid rounded mb-2" style="height: 180px; object-fit: contain; background: #fafafa;">
+
+                <div class="small text-muted mb-2 font-monospace" style="font-size: 0.75rem;">
+                    WebP Optimized &bull; Order #{{ img.display_order }}
+                </div>
+
+                <div class="mt-auto pt-2 border-top">
+                    <form action="{% url 'vendors:product_image_delete' img.id %}" method="POST" onsubmit="return confirm('Are you sure you want to permanently delete this image?');">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-sm btn-outline-danger w-100 py-1">
+                            <i class="bi bi-trash me-1"></i> Delete
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-12 text-center py-5 text-muted bg-white rounded-3 border">
+            <i class="bi bi-image fs-1 d-block mb-2 opacity-50"></i>
+            No images uploaded yet. Upload product photos above to showcase them to buyers!
+        </div>
+        {% endfor %}
+    </div>
+
+</div>
+{% endblock %}

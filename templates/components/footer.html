@@ -1,0 +1,69 @@
+<!-- Footer -->
+<footer class="mt-auto">
+    <!-- Back to top -->
+    <a href="#" id="backToTopBtn" class="atmiya-footer-backtotop">
+        Back to top
+    </a>
+
+    <!-- Main Footer Links -->
+    <div class="atmiya-footer-main">
+        <div class="container">
+            <div class="row g-4">
+                <div class="col-6 col-md-3">
+                    <h6>Get to Know Us</h6>
+                    <a href="#">About Atmiya</a>
+                    <a href="#">Careers</a>
+                    <a href="#">Press Releases</a>
+                    <a href="#">Atmiya Science</a>
+                </div>
+                <div class="col-6 col-md-3">
+                    <h6>Connect with Us</h6>
+                    <a href="#">Facebook</a>
+                    <a href="#">Twitter</a>
+                    <a href="#">Instagram</a>
+                    <a href="#">LinkedIn</a>
+                </div>
+                <div class="col-6 col-md-3">
+                    <h6>Make Money with Us</h6>
+                    <a href="{% url 'accounts:register' %}?role=vendor" class="text-warning fw-bold">Sell on Atmiya</a>
+                    <a href="#">Protect and Build Your Brand</a>
+                    <a href="#">Become an Affiliate</a>
+                    <a href="#">Fulfilment by Atmiya</a>
+                </div>
+                <div class="col-6 col-md-3">
+                    <h6>Let Us Help You</h6>
+                    <a href="{% url 'accounts:profile' %}">Your Account</a>
+                    <a href="{% url 'accounts:address_list' %}">Your Addresses</a>
+                    <a href="{% url 'swagger-ui' %}">API Documentation</a>
+                    <a href="#">Help & Support</a>
+                </div>
+            </div>
+
+            <hr class="my-4 border-secondary opacity-25">
+
+            <div class="text-center">
+                <div class="brand-logo mb-2 justify-content-center">
+                    <i class="bi bi-box-seam-fill text-warning"></i>
+                    <span>atmiya</span>
+                </div>
+                <div class="small text-white-50">
+                    India &bull; Brazil &bull; Canada &bull; Germany &bull; Japan &bull; United Kingdom &bull; United States
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bottom Copyright -->
+    <div class="atmiya-footer-bottom">
+        <div class="container">
+            <div class="mb-2">
+                <a href="#" class="text-muted text-decoration-none me-3">Conditions of Use & Sale</a>
+                <a href="#" class="text-muted text-decoration-none me-3">Privacy Notice</a>
+                <a href="#" class="text-muted text-decoration-none">Interest-Based Ads</a>
+            </div>
+            <div>
+                &copy; 2026, Atmiya.com, Inc. or its affiliates. Built with Django & Python.
+            </div>
+        </div>
+    </div>
+</footer>

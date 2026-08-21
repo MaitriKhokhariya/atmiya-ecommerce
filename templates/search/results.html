@@ -1,0 +1,188 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block title %}{% if query %}Results for "{{ query }}"{% else %}Search Products{% endif %} | {{ SITE_NAME }}{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+
+    <!-- Search Header & Metadata -->
+    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+        <div>
+            {% if query %}
+                <h4 class="fw-bold mb-1">
+                    Results for <span class="text-amazon-teal">"{{ query }}"</span>
+                </h4>
+                <small class="text-muted">
+                    Showing {{ page_obj.start_index|default:0 }}-{{ page_obj.end_index|default:0 }} of {{ total_results }} items
+                </small>
+            {% else %}
+                <h4 class="fw-bold mb-1">Explore Marketplace Catalog</h4>
+                <small class="text-muted">Browse all active products from verified sellers</small>
+            {% endif %}
+        </div>
+
+        <!-- Sorting Selector -->
+        <form method="GET" class="d-flex align-items-center gap-2">
+            {% if query %}<input type="hidden" name="q" value="{{ query }}">{% endif %}
+            {% if selected_category %}<input type="hidden" name="category" value="{{ selected_category }}">{% endif %}
+            {% if selected_brand %}<input type="hidden" name="brand" value="{{ selected_brand }}">{% endif %}
+            {% if min_price %}<input type="hidden" name="min_price" value="{{ min_price }}">{% endif %}
+            {% if max_price %}<input type="hidden" name="max_price" value="{{ max_price }}">{% endif %}
+
+            <label class="small text-muted text-nowrap fw-semibold">Sort by:</label>
+            <select name="sort" class="form-select form-select-sm" onchange="this.form.submit()" style="width: 200px;">
+                <option value="relevance" {% if selected_sort == 'relevance' %}selected{% endif %}>Featured / Relevance</option>
+                <option value="price_asc" {% if selected_sort == 'price_asc' %}selected{% endif %}>Price: Low to High</option>
+                <option value="price_desc" {% if selected_sort == 'price_desc' %}selected{% endif %}>Price: High to Low</option>
+                <option value="rating" {% if selected_sort == 'rating' %}selected{% endif %}>Avg. Customer Review</option>
+                <option value="newest" {% if selected_sort == 'newest' %}selected{% endif %}>Newest Arrivals</option>
+            </select>
+        </form>
+    </div>
+
+    <!-- Trending Searches Tags -->
+    {% if trending %}
+    <div class="d-flex align-items-center gap-2 mb-4 flex-wrap pb-2 border-bottom">
+        <span class="small fw-bold text-muted"><i class="bi bi-fire text-danger me-1"></i> Trending Searches:</span>
+        {% for t in trending %}
+        <a href="{% url 'search:results' %}?q={{ t|urlencode }}" class="badge bg-light text-dark border text-decoration-none py-2 px-3 rounded-pill hover-shadow">
+            {{ t }}
+        </a>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <div class="row g-4">
+        
+        <!-- Left: Faceted Filter Sidebar -->
+        <div class="col-lg-3">
+            <div class="card card-premium p-3">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h6 class="fw-bold mb-0"><i class="bi bi-funnel-fill me-1"></i> Refine Search</h6>
+                    {% if selected_category or selected_brand or min_price or max_price %}
+                    <a href="{% url 'search:results' %}{% if query %}?q={{ query|urlencode }}{% endif %}" class="small text-danger text-decoration-none">Clear All</a>
+                    {% endif %}
+                </div>
+
+                <form method="GET" action="{% url 'search:results' %}">
+                    {% if query %}<input type="hidden" name="q" value="{{ query }}">{% endif %}
+                    {% if selected_sort %}<input type="hidden" name="sort" value="{{ selected_sort }}">{% endif %}
+
+                    <!-- Category Facets -->
+                    {% if facets.categories %}
+                    <div class="mb-4">
+                        <label class="form-label small fw-bold text-uppercase text-muted">Categories</label>
+                        <div class="d-flex flex-column gap-1 small">
+                            {% for c in facets.categories %}
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="category" value="{{ c.category__slug }}" id="cat_{{ forloop.counter }}" {% if selected_category == c.category__slug %}checked{% endif %} onchange="this.form.submit()">
+                                <label class="form-check-label text-truncate" for="cat_{{ forloop.counter }}">
+                                    {{ c.category__name }} <span class="text-muted">({{ c.count }})</span>
+                                </label>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <!-- Brand Facets -->
+                    {% if facets.brands %}
+                    <div class="mb-4">
+                        <label class="form-label small fw-bold text-uppercase text-muted">Brands</label>
+                        <div class="d-flex flex-column gap-1 small">
+                            {% for b in facets.brands %}
+                            {% if b.brand %}
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="brand" value="{{ b.brand }}" id="brand_{{ forloop.counter }}" {% if selected_brand == b.brand %}checked{% endif %} onchange="this.form.submit()">
+                                <label class="form-check-label text-truncate" for="brand_{{ forloop.counter }}">
+                                    {{ b.brand }} <span class="text-muted">({{ b.count }})</span>
+                                </label>
+                            </div>
+                            {% endif %}
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <!-- Price Range Filter -->
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold text-uppercase text-muted">Price (INR)</label>
+                        <div class="input-group input-group-sm mb-2">
+                            <span class="input-group-text">₹</span>
+                            <input type="number" name="min_price" class="form-control" placeholder="Min" value="{{ min_price|default:'' }}">
+                            <span class="input-group-text">₹</span>
+                            <input type="number" name="max_price" class="form-control" placeholder="Max" value="{{ max_price|default:'' }}">
+                        </div>
+                        <button type="submit" class="btn btn-sm btn-outline-dark w-100">Apply Price Filter</button>
+                    </div>
+
+                </form>
+            </div>
+        </div>
+
+        <!-- Right: Search Results Grid -->
+        <div class="col-lg-9">
+            
+            {% if products %}
+            <div class="row g-3 row-cols-1 row-cols-sm-2 row-cols-md-3">
+                {% for product in products %}
+                <div class="col">
+                    {% include "components/product_card.html" with product=product %}
+                </div>
+                {% endfor %}
+            </div>
+
+            <!-- Pagination -->
+            {% if page_obj.has_other_pages %}
+            <nav aria-label="Search pagination" class="mt-5">
+                <ul class="pagination justify-content-center">
+                    {% if page_obj.has_previous %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if query %}&q={{ query }}{% endif %}{% if selected_category %}&category={{ selected_category }}{% endif %}{% if selected_brand %}&brand={{ selected_brand }}{% endif %}{% if selected_sort %}&sort={{ selected_sort }}{% endif %}" aria-label="Previous">
+                            &laquo; Previous
+                        </a>
+                    </li>
+                    {% endif %}
+
+                    {% for num in page_obj.paginator.page_range %}
+                        {% if page_obj.number == num %}
+                            <li class="page-item active"><span class="page-link">{{ num }}</span></li>
+                        {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ num }}{% if query %}&q={{ query }}{% endif %}{% if selected_category %}&category={{ selected_category }}{% endif %}{% if selected_brand %}&brand={{ selected_brand }}{% endif %}{% if selected_sort %}&sort={{ selected_sort }}{% endif %}">{{ num }}</a>
+                            </li>
+                        {% endif %}
+                    {% endfor %}
+
+                    {% if page_obj.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if query %}&q={{ query }}{% endif %}{% if selected_category %}&category={{ selected_category }}{% endif %}{% if selected_brand %}&brand={{ selected_brand }}{% endif %}{% if selected_sort %}&sort={{ selected_sort }}{% endif %}" aria-label="Next">
+                            Next &raquo;
+                        </a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </nav>
+            {% endif %}
+
+            {% else %}
+            <!-- Empty State -->
+            <div class="card card-premium p-5 text-center bg-light">
+                <i class="bi bi-search fs-1 text-muted mb-3 opacity-50"></i>
+                <h4 class="fw-bold mb-2">No products matched your search</h4>
+                <p class="text-muted small mb-4">Try checking your spelling or using more general keywords like "headphone", "keyboard", or "laptop".</p>
+                <div>
+                    <a href="{% url 'catalog:home' %}" class="btn btn-amazon-primary px-4">
+                        <i class="bi bi-arrow-left me-1"></i> Return to Homepage
+                    </a>
+                </div>
+            </div>
+            {% endif %}
+
+        </div>
+
+    </div>
+
+</div>
+{% endblock %}

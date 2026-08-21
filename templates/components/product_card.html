@@ -1,0 +1,78 @@
+{% load humanize %}
+<!-- Reusable Product Card Component -->
+<div class="card card-premium h-100 product-card d-flex flex-column justify-content-between position-relative">
+    
+    <!-- Discount Badge -->
+    {% if product.discount_percentage > 0 %}
+        <div class="position-absolute top-0 start-0 m-2 badge bg-danger text-white fw-bold px-2 py-1 shadow-sm" style="z-index: 2; font-size: 0.75rem;">
+            {{ product.discount_percentage }}% OFF
+        </div>
+    {% endif %}
+
+    <!-- Wishlist Button -->
+    {% if user.is_authenticated %}
+    <form action="{% url 'wishlist:wishlist_add' product.id %}" method="POST" class="position-absolute top-0 end-0 m-2" style="z-index: 2;">
+        {% csrf_token %}
+        <button class="btn btn-sm btn-light rounded-circle shadow-sm border-0" type="submit" title="Add to Wishlist" style="width: 32px; height: 32px; padding: 0;">
+            <i class="bi bi-heart text-muted"></i>
+        </button>
+    </form>
+    {% endif %}
+
+    <!-- Product Image Box -->
+    <a href="{% url 'catalog:product_detail' product.slug %}" class="d-block p-3 text-center bg-white rounded-top" style="height: 200px; display: flex; align-items: center; justify-content: center;">
+        {% if product.primary_image %}
+            <img src="{{ product.primary_image.image.url }}" alt="{{ product.name }}" class="img-fluid" style="max-height: 180px; object-fit: contain;">
+        {% else %}
+            <div class="w-100 h-100 d-flex flex-column align-items-center justify-content-center bg-light rounded text-muted">
+                <i class="bi bi-image fs-1 opacity-50"></i>
+                <span class="small mt-1 opacity-75">No Image</span>
+            </div>
+        {% endif %}
+    </a>
+
+    <!-- Product Details Body -->
+    <div class="p-3 pt-2 flex-grow-1 d-flex flex-column justify-content-between">
+        <div>
+            <!-- Brand & Category -->
+            <div class="d-flex justify-content-between align-items-center small text-muted mb-1">
+                <span class="fw-semibold text-truncate" style="max-width: 120px;">{{ product.brand }}</span>
+                <span class="text-truncate" style="max-width: 100px;">{{ product.category.name }}</span>
+            </div>
+
+            <!-- Product Title -->
+            <h6 class="fw-bold mb-1">
+                <a href="{% url 'catalog:product_detail' product.slug %}" class="text-dark text-decoration-none line-clamp-2" style="display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.35; height: 2.7em;">
+                    {{ product.name }}
+                </a>
+            </h6>
+
+            <!-- Rating Stars -->
+            <div class="d-flex align-items-center gap-1 mb-2">
+                <div class="text-warning small">
+                    <i class="bi bi-star-fill"></i>
+                    <span class="fw-bold text-dark ms-1">{{ product.average_rating|default:"4.5" }}</span>
+                </div>
+                <span class="small text-muted">({{ product.total_reviews|default:"24" }})</span>
+            </div>
+        </div>
+
+        <!-- Price & Action -->
+        <div>
+            <div class="d-flex align-items-baseline gap-2 mb-2">
+                <span class="fs-5 fw-bold text-dark">{{ CURRENCY_SYMBOL }}{{ product.effective_price|intcomma }}</span>
+                {% if product.discount_price and product.discount_price < product.base_price %}
+                    <span class="small text-muted text-decoration-line-through">{{ CURRENCY_SYMBOL }}{{ product.base_price|intcomma }}</span>
+                {% endif %}
+            </div>
+
+            <div class="d-flex align-items-center justify-content-between gap-2">
+                <a href="{% url 'catalog:product_detail' product.slug %}" class="btn btn-sm btn-amazon-primary flex-grow-1 fw-semibold">
+                    <i class="bi bi-cart-plus me-1"></i> View Item
+                </a>
+            </div>
+        </div>
+
+    </div>
+
+</div>

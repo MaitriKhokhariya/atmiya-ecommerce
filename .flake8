@@ -1,0 +1,15 @@
+[flake8]
+max-line-length = 120
+exclude = 
+    .git,
+    __pycache__,
+    */migrations/*,
+    venv,
+    .venv,
+    media,
+    staticfiles,
+    coverage_html_report
+ignore = E203, W503, E501
+per-file-ignores =
+    __init__.py: F401
+    config/settings/*: F403, F405

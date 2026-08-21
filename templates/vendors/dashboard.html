@@ -1,0 +1,221 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block title %}Seller Central Dashboard - {{ vendor.store_name }} | {{ SITE_NAME }}{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+
+    <!-- Dashboard Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+        <div>
+            <span class="badge bg-amazon-primary text-dark font-monospace mb-1">Seller Central</span>
+            <h2 class="fw-bold mb-0 text-dark">{{ vendor.store_name }}</h2>
+            <small class="text-muted">GSTIN: <span class="font-monospace text-dark">{{ vendor.tax_number|default:"Unregistered" }}</span> &bull; Platform Commission: <strong>{{ vendor.commission_percentage }}%</strong></small>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="{% url 'vendors:products_manage' %}" class="btn btn-outline-dark btn-sm">
+                <i class="bi bi-box-seam me-1"></i> Manage Products
+            </a>
+            <a href="{% url 'orders:vendor_suborders_list' %}" class="btn btn-amazon-primary btn-sm">
+                <i class="bi bi-truck me-1"></i> Fulfillment Orders ({{ metrics.pending_orders }})
+            </a>
+        </div>
+    </div>
+
+    <!-- Executive Metric Cards -->
+    <div class="row g-3 mb-4">
+        
+        <!-- Gross Sales -->
+        <div class="col-sm-6 col-lg-3">
+            <div class="card card-premium p-3 border-start border-4 border-primary h-100">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="small text-muted text-uppercase fw-bold">Gross Sales</span>
+                    <i class="bi bi-currency-rupee fs-4 text-primary"></i>
+                </div>
+                <h3 class="fw-bold text-dark mb-0">{{ CURRENCY_SYMBOL }}{{ metrics.gross_sales|intcomma }}</h3>
+                <small class="text-muted">{{ metrics.total_orders }} total orders placed</small>
+            </div>
+        </div>
+
+        <!-- Net Vendor Payout -->
+        <div class="col-sm-6 col-lg-3">
+            <div class="card card-premium p-3 border-start border-4 border-success h-100">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="small text-muted text-uppercase fw-bold">Net Payout</span>
+                    <i class="bi bi-wallet2 fs-4 text-success"></i>
+                </div>
+                <h3 class="fw-bold text-success mb-0">{{ CURRENCY_SYMBOL }}{{ metrics.net_payout|intcomma }}</h3>
+                <small class="text-muted">Paid after {{ CURRENCY_SYMBOL }}{{ metrics.commission_paid|intcomma }} commission</small>
+            </div>
+        </div>
+
+        <!-- Pending Fulfillment -->
+        <div class="col-sm-6 col-lg-3">
+            <div class="card card-premium p-3 border-start border-4 border-warning h-100">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="small text-muted text-uppercase fw-bold">Pending Orders</span>
+                    <i class="bi bi-hourglass-split fs-4 text-warning"></i>
+                </div>
+                <h3 class="fw-bold text-dark mb-0">{{ metrics.pending_orders }}</h3>
+                <small class="text-muted">{{ metrics.completed_orders }} fulfilled & delivered</small>
+            </div>
+        </div>
+
+        <!-- Storefront Rating -->
+        <div class="col-sm-6 col-lg-3">
+            <div class="card card-premium p-3 border-start border-4 border-danger h-100">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="small text-muted text-uppercase fw-bold">Customer Rating</span>
+                    <i class="bi bi-star-fill fs-4 text-warning"></i>
+                </div>
+                <h3 class="fw-bold text-dark mb-0">{{ metrics.avg_rating }} <small class="fs-6 text-muted">/ 5.0</small></h3>
+                <small class="text-muted">Based on {{ metrics.total_reviews }} verified reviews</small>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Middle Section: 7-Day Revenue Trend & Order Status Distribution -->
+    <div class="row g-4 mb-4">
+        
+        <!-- 7-Day Sales Bar Chart -->
+        <div class="col-lg-8">
+            <div class="card card-premium p-4 h-100">
+                <h5 class="fw-bold mb-3"><i class="bi bi-graph-up-arrow text-success me-2"></i>7-Day Sales Revenue Performance</h5>
+                
+                <div class="d-flex align-items-end justify-content-between gap-2 pt-4 pb-2" style="min-height: 200px;">
+                    {% for day in sales_trend %}
+                    <div class="d-flex flex-column align-items-center flex-grow-1" style="height: 100%;">
+                        <div class="small fw-bold text-dark mb-1" style="font-size: 0.7rem;">₹{{ day.amount|floatformat:0 }}</div>
+                        <div class="w-100 bg-light rounded position-relative d-flex align-items-end" style="height: 120px;">
+                            <div class="bg-primary rounded-bottom w-100" style="height: {% if day.amount > 0 %}85%{% else %}4px{% endif %}; opacity: 0.85;"></div>
+                        </div>
+                        <span class="small text-muted mt-2 text-nowrap" style="font-size: 0.7rem;">{{ day.date }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Order Status Breakdown -->
+        <div class="col-lg-4">
+            <div class="card card-premium p-4 h-100">
+                <h5 class="fw-bold mb-3">Order Status Pipeline</h5>
+
+                <div class="d-flex flex-column gap-3">
+                    <div class="d-flex justify-content-between align-items-center p-2 rounded bg-light">
+                        <span class="small fw-semibold"><i class="bi bi-check2-circle text-primary me-2"></i> Confirmed Orders</span>
+                        <span class="badge bg-primary fs-6">{{ status_dist.CONFIRMED }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center p-2 rounded bg-light">
+                        <span class="small fw-semibold"><i class="bi bi-box-seam text-warning me-2"></i> Processing / Packing</span>
+                        <span class="badge bg-warning text-dark fs-6">{{ status_dist.PROCESSING }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center p-2 rounded bg-light">
+                        <span class="small fw-semibold"><i class="bi bi-truck text-info me-2"></i> Shipped in Transit</span>
+                        <span class="badge bg-info text-dark fs-6">{{ status_dist.SHIPPED }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center p-2 rounded bg-light">
+                        <span class="small fw-semibold"><i class="bi bi-patch-check text-success me-2"></i> Delivered & Settled</span>
+                        <span class="badge bg-success fs-6">{{ status_dist.DELIVERED }}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Bottom Section: Top Products & Inventory Warnings -->
+    <div class="row g-4">
+        
+        <!-- Top Products -->
+        <div class="col-lg-7">
+            <div class="card card-premium p-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="fw-bold mb-0">Top Performing Products</h5>
+                    <a href="{% url 'vendors:products_manage' %}" class="small text-primary text-decoration-none fw-semibold">View All &rarr;</a>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0 small">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Product</th>
+                                <th>Price</th>
+                                <th>Stock</th>
+                                <th>Rating</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for prod in top_products %}
+                            <tr>
+                                <td>
+                                    <div class="fw-bold text-dark">{{ prod.name }}</div>
+                                    <div class="text-muted font-monospace" style="font-size: 0.7rem;">SKU: {{ prod.sku }}</div>
+                                </td>
+                                <td class="fw-bold">{{ CURRENCY_SYMBOL }}{{ prod.price|intcomma }}</td>
+                                <td>
+                                    {% if prod.stock > 5 %}
+                                        <span class="badge bg-success">{{ prod.stock }} units</span>
+                                    {% elif prod.stock > 0 %}
+                                        <span class="badge bg-warning text-dark">{{ prod.stock }} low</span>
+                                    {% else %}
+                                        <span class="badge bg-danger">Out of stock</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <span class="text-warning">★ {{ prod.average_rating }}</span>
+                                    <span class="text-muted">({{ prod.total_reviews }})</span>
+                                </td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="4" class="text-center py-3 text-muted">No products created yet.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Inventory Alerts -->
+        <div class="col-lg-5">
+            <div class="card card-premium p-4">
+                <h5 class="fw-bold mb-3"><i class="bi bi-exclamation-triangle-fill text-warning me-2"></i>Inventory Stock Alerts</h5>
+
+                {% if low_stock_items or out_of_stock_items %}
+                    <div class="d-flex flex-column gap-2">
+                        {% for item in out_of_stock_items %}
+                        <div class="p-2 border rounded bg-danger-subtle d-flex justify-content-between align-items-center">
+                            <div>
+                                <div class="fw-bold text-danger small">{{ item.name }}</div>
+                                <div class="text-muted" style="font-size: 0.7rem;">SKU: {{ item.sku }}</div>
+                            </div>
+                            <span class="badge bg-danger">0 in stock</span>
+                        </div>
+                        {% endfor %}
+
+                        {% for item in low_stock_items %}
+                        <div class="p-2 border rounded bg-warning-subtle d-flex justify-content-between align-items-center">
+                            <div>
+                                <div class="fw-bold text-dark small">{{ item.name }}</div>
+                                <div class="text-muted" style="font-size: 0.7rem;">SKU: {{ item.sku }}</div>
+                            </div>
+                            <span class="badge bg-warning text-dark">{{ item.stock }} left</span>
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="alert alert-success small mb-0">
+                        <i class="bi bi-check-circle-fill me-1"></i> All products have healthy inventory levels!
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+    </div>
+
+</div>
+{% endblock %}

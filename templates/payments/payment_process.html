@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block title %}Complete Payment - Order #{{ order.order_number }} | {{ SITE_NAME }}{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-7 col-lg-6">
+            
+            <div class="card card-premium p-4 p-md-5 shadow-sm border-0">
+                
+                <!-- Gateway Header -->
+                <div class="text-center mb-4 pb-3 border-bottom">
+                    <div class="d-inline-flex p-3 rounded-circle bg-light mb-2">
+                        {% if payment.payment_method == 'RAZORPAY' %}
+                            <i class="bi bi-qr-code-scan text-primary fs-1"></i>
+                        {% elif payment.payment_method == 'STRIPE' %}
+                            <i class="bi bi-credit-card-2-front-fill text-secondary fs-1"></i>
+                        {% else %}
+                            <i class="bi bi-cash-coin text-success fs-1"></i>
+                        {% endif %}
+                    </div>
+                    <h4 class="fw-bold mb-1">Payment Gateway</h4>
+                    <p class="text-muted small mb-0">{{ payment.get_payment_method_display }}</p>
+                </div>
+
+                <!-- Order Reference & Payable Amount -->
+                <div class="p-3 bg-light rounded-3 border mb-4">
+                    <div class="d-flex justify-content-between small text-muted mb-1">
+                        <span>Order Number:</span>
+                        <span class="font-monospace fw-bold text-dark">{{ order.order_number }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between small text-muted mb-1">
+                        <span>Items Count:</span>
+                        <span class="fw-semibold text-dark">{{ order.total_items_count }} items</span>
+                    </div>
+                    <div class="d-flex justify-content-between small text-muted mb-2">
+                        <span>Recipient:</span>
+                        <span class="fw-semibold text-dark">{{ order.shipping_full_name }}</span>
+                    </div>
+                    <hr class="my-2">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="fw-bold text-dark">Amount Payable:</span>
+                        <span class="fs-4 fw-bold text-danger">{{ CURRENCY_SYMBOL }}{{ payment.amount|intcomma }}</span>
+                    </div>
+                </div>
+
+                <!-- Interactive Payment Simulation Form -->
+                <form method="POST" id="paymentForm">
+                    {% csrf_token %}
+                    <input type="hidden" name="transaction_id" id="transactionIdInput" value="">
+                    <input type="hidden" name="error_message" id="errorMessageInput" value="">
+                    
+                    <div class="d-grid gap-2 mb-3">
+                        <button type="submit" name="action" value="success" class="btn btn-amazon-primary py-3 fw-bold fs-6">
+                            <i class="bi bi-check-circle-fill me-1"></i> Authorize & Pay {{ CURRENCY_SYMBOL }}{{ payment.amount|intcomma }}
+                        </button>
+                        <button type="submit" name="action" value="fail" class="btn btn-outline-danger py-2 small fw-semibold">
+                            <i class="bi bi-x-circle me-1"></i> Simulate Gateway Payment Decline
+                        </button>
+                    </div>
+                </form>
+
+                <!-- Security Badges -->
+                <div class="text-center pt-3 border-top small text-muted">
+                    <div class="d-flex justify-content-center align-items-center gap-3 mb-1">
+                        <span><i class="bi bi-lock-fill text-success me-1"></i> 256-Bit SSL Encryption</span>
+                        <span><i class="bi bi-shield-check text-primary me-1"></i> PCI-DSS Level 1</span>
+                    </div>
+                    <div style="font-size: 0.75rem;">Idempotency Key: <span class="font-monospace text-muted">{{ payment.idempotency_key }}</span></div>
+                </div>
+
+            </div>
+
+        </div>
+    </div>
+</div>
+{% endblock %}

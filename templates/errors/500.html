@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+
+{% block title %}500 - Server Error | {{ SITE_NAME }}{% endblock %}
+
+{% block content %}
+<div class="container py-5 text-center my-5">
+    <div style="max-width: 580px; margin: 0 auto;">
+        <div class="display-1 fw-bold text-danger mb-3">
+            <i class="bi bi-cpu"></i> 500
+        </div>
+        <h2 class="fw-bold mb-3">Internal Server Error</h2>
+        <p class="text-muted mb-4 lead fs-6">
+            An unexpected error occurred while processing your request. Our engineering team has been automatically alerted and is investigating.
+        </p>
+        <div class="d-flex justify-content-center gap-3">
+            <a href="{% url 'catalog:home' %}" class="btn btn-warning px-4 py-2 fw-semibold">
+                <i class="bi bi-house-door me-1"></i> Back to Homepage
+            </a>
+            <a href="javascript:location.reload()" class="btn btn-outline-secondary px-4 py-2">
+                <i class="bi bi-arrow-clockwise me-1"></i> Try Again
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

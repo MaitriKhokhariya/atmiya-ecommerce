@@ -1,0 +1,233 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block title %}Shopping Cart | {{ SITE_NAME }}{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a href="{% url 'catalog:home' %}" class="text-decoration-none">Home</a></li>
+            <li class="breadcrumb-item active" aria-current="page">Shopping Cart</li>
+        </ol>
+    </nav>
+
+    <div class="row g-4">
+        
+        <!-- Left: Cart Items List -->
+        <div class="col-lg-8">
+            <div class="card card-premium p-4">
+                
+                <div class="d-flex justify-content-between align-items-center pb-3 border-bottom mb-3 flex-wrap gap-2">
+                    <h3 class="fw-bold mb-0">Shopping Cart</h3>
+                    <div class="small text-muted">Price</div>
+                </div>
+
+                {% if items %}
+                    {% for item in items %}
+                    <div class="row g-3 py-3 border-bottom align-items-center">
+                        
+                        <!-- Thumbnail -->
+                        <div class="col-3 col-md-2 text-center">
+                            <a href="{% url 'catalog:product_detail' item.product.slug %}">
+                                {% if item.product.primary_image %}
+                                    <img src="{{ item.product.primary_image.image.url }}" alt="{{ item.product.name }}" class="img-fluid rounded" style="max-height: 100px; object-fit: contain;">
+                                {% else %}
+                                    <div class="bg-light rounded p-3 text-muted"><i class="bi bi-image"></i></div>
+                                {% endif %}
+                            </a>
+                        </div>
+
+                        <!-- Product Title & Details -->
+                        <div class="col-9 col-md-7">
+                            <h6 class="fw-bold mb-1">
+                                <a href="{% url 'catalog:product_detail' item.product.slug %}" class="text-dark text-decoration-none">
+                                    {{ item.product.name }}
+                                </a>
+                            </h6>
+
+                            {% if item.variant %}
+                                <div class="small text-muted mb-1">Variant: <strong class="text-dark">{{ item.variant.name }}</strong> (SKU: {{ item.variant.sku }})</div>
+                            {% endif %}
+
+                            <div class="small text-muted mb-2">
+                                Sold by: <a href="{% url 'vendors:store_detail' item.product.vendor.slug %}" class="text-decoration-none text-muted fw-semibold">{{ item.product.vendor.store_name }}</a>
+                            </div>
+
+                            <div class="small text-success fw-bold mb-2">In Stock &bull; Eligible for FREE Shipping</div>
+
+                            <!-- Actions: Quantity & Remove -->
+                            <div class="d-flex align-items-center gap-3 flex-wrap">
+                                
+                                <form action="{% url 'cart:cart_item_update' item.id %}" method="POST" class="d-inline-flex align-items-center gap-1">
+                                    {% csrf_token %}
+                                    <label class="small text-muted">Qty:</label>
+                                    <select name="quantity" class="form-select form-select-sm" style="width: 70px;" onchange="this.form.submit()">
+                                        {% for q in "12345678910"|make_list %}
+                                            <option value="{{ forloop.counter }}" {% if item.quantity == forloop.counter %}selected{% endif %}>{{ forloop.counter }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </form>
+
+                                <span class="text-muted small">|</span>
+
+                                <form action="{% url 'cart:cart_item_remove' item.id %}" method="POST" class="d-inline">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-link p-0 small text-danger text-decoration-none fw-semibold border-0 align-baseline">
+                                        Delete
+                                    </button>
+                                </form>
+
+                                {% if user.is_authenticated %}
+                                <span class="text-muted small">|</span>
+                                <form action="{% url 'wishlist:wishlist_add' item.product.id %}" method="POST" class="d-inline">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-link p-0 small text-primary text-decoration-none border-0 align-baseline">
+                                        Save for later
+                                    </button>
+                                </form>
+                                {% endif %}
+
+                            </div>
+
+                        </div>
+
+                        <!-- Price -->
+                        <div class="col-12 col-md-3 text-md-end">
+                            <div class="fs-5 fw-bold text-dark">{{ CURRENCY_SYMBOL }}{{ item.total_price|intcomma }}</div>
+                            {% if item.savings > 0 %}
+                                <div class="small text-muted text-decoration-line-through">{{ CURRENCY_SYMBOL }}{{ item.base_price|intcomma }}</div>
+                                <div class="small text-danger fw-bold">Saved {{ CURRENCY_SYMBOL }}{{ item.savings|intcomma }}</div>
+                            {% endif %}
+                        </div>
+
+                    </div>
+                    {% endfor %}
+
+                    <div class="text-end pt-3">
+                        <span class="fs-5 text-muted">Subtotal ({{ cart.total_items_count }} items): </span>
+                        <span class="fs-4 fw-bold text-dark">{{ CURRENCY_SYMBOL }}{{ cart.items_total|intcomma }}</span>
+                    </div>
+
+                {% else %}
+                    <div class="text-center py-5">
+                        <i class="bi bi-cart-x fs-1 text-muted d-block mb-3"></i>
+                        <h4 class="fw-bold mb-2">Your Atmiya Cart is empty</h4>
+                        <p class="text-muted small mb-4">Explore today's deals, trending gadgets, and premium fashion.</p>
+                        <a href="{% url 'catalog:product_list' %}" class="btn btn-amazon-primary px-4 py-2 fw-bold">
+                            Continue Shopping &rarr;
+                        </a>
+                    </div>
+                {% endif %}
+
+            </div>
+        </div>
+
+        <!-- Right: Order Summary -->
+        <div class="col-lg-4">
+            <div class="card card-premium p-4">
+                
+                {% if cart.shipping_total == 0 and cart.items_total > 0 %}
+                    <div class="alert alert-success small d-flex align-items-center mb-3">
+                        <i class="bi bi-check-circle-fill me-2 fs-5"></i>
+                        <div>Your order qualifies for <strong>FREE Delivery</strong>.</div>
+                    </div>
+                {% elif cart.items_total > 0 %}
+                    <div class="alert alert-warning small mb-3">
+                        Add <strong>{{ CURRENCY_SYMBOL }}{{ 499|add:cart.items_total|intcomma }}</strong> more of eligible items to get FREE Delivery.
+                    </div>
+                {% endif %}
+
+                <h5 class="fw-bold mb-3">Order Summary</h5>
+
+                <!-- Coupon Redemption Form -->
+                {% if not cart.coupon %}
+                <form action="{% url 'promotions:apply_coupon' %}" method="POST" class="mb-3">
+                    {% csrf_token %}
+                    <div class="input-group">
+                        <input type="text" name="coupon_code" class="form-control text-uppercase" placeholder="Enter Promo Code" required>
+                        <button class="btn btn-dark" type="submit">Apply</button>
+                    </div>
+                    <div class="d-flex justify-content-between mt-1">
+                        <small><a href="{% url 'promotions:coupon_deals' %}" class="text-decoration-none small text-primary"><i class="bi bi-tag-fill me-1"></i> View Available Coupons</a></small>
+                    </div>
+                </form>
+                {% else %}
+                <div class="alert alert-success d-flex justify-content-between align-items-center p-2 mb-3">
+                    <div class="small">
+                        <i class="bi bi-tag-fill me-1"></i> Coupon <strong class="text-uppercase">{{ cart.coupon.code }}</strong> applied!
+                    </div>
+                    <form action="{% url 'promotions:remove_coupon' %}" method="POST" class="d-inline">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-sm btn-link text-danger p-0 text-decoration-none fw-bold">Remove</button>
+                    </form>
+                </div>
+                {% endif %}
+
+                <div class="d-flex justify-content-between small text-muted mb-2">
+                    <span>Items Total (M.R.P.):</span>
+                    <span>{{ CURRENCY_SYMBOL }}{{ cart.subtotal|intcomma }}</span>
+                </div>
+
+                {% if cart.discount_total > 0 %}
+                <div class="d-flex justify-content-between small text-danger mb-2 fw-semibold">
+                    <span>Catalog Discount Savings:</span>
+                    <span>-{{ CURRENCY_SYMBOL }}{{ cart.discount_total|intcomma }}</span>
+                </div>
+                {% endif %}
+
+                {% if cart.coupon_discount > 0 %}
+                <div class="d-flex justify-content-between small text-success mb-2 fw-bold">
+                    <span>Coupon Promo Discount:</span>
+                    <span>-{{ CURRENCY_SYMBOL }}{{ cart.coupon_discount|intcomma }}</span>
+                </div>
+                {% endif %}
+
+                <div class="d-flex justify-content-between small text-muted mb-2">
+                    <span>Estimated GST / Tax:</span>
+                    <span>{{ CURRENCY_SYMBOL }}{{ cart.tax_total|intcomma }}</span>
+                </div>
+
+                <div class="d-flex justify-content-between small text-muted mb-3">
+                    <span>Delivery Charges:</span>
+                    <span>
+                        {% if cart.shipping_total == 0 %}
+                            <span class="text-success fw-bold">FREE</span>
+                        {% else %}
+                            {{ CURRENCY_SYMBOL }}{{ cart.shipping_total|intcomma }}
+                        {% endif %}
+                    </span>
+                </div>
+
+                <hr class="my-3">
+
+                <div class="d-flex justify-content-between fs-5 fw-bold text-dark mb-4">
+                    <span>Order Total:</span>
+                    <span class="text-danger">{{ CURRENCY_SYMBOL }}{{ cart.grand_total|intcomma }}</span>
+                </div>
+
+                {% if items %}
+                    <a href="{% url 'orders:checkout' %}" class="btn btn-amazon-primary w-100 py-2 fw-bold fs-6 mb-3 text-decoration-none text-center d-block">
+                        Proceed to Buy ({{ cart.total_items_count }} items)
+                    </a>
+                {% else %}
+                    <button class="btn btn-secondary w-100 py-2" disabled>Proceed to Buy</button>
+                {% endif %}
+
+                <div class="p-3 bg-light rounded-3 border small text-muted">
+                    <div class="d-flex align-items-center gap-2 mb-1">
+                        <i class="bi bi-shield-lock-fill text-success fs-5"></i>
+                        <strong class="text-dark">Safe & Secure Payments</strong>
+                    </div>
+                    <div>Easy returns &bull; 100% Authentic Products &bull; 256-bit SSL encryption</div>
+                </div>
+
+            </div>
+        </div>
+
+    </div>
+
+</div>
+{% endblock %}

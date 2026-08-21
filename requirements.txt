@@ -1,0 +1,39 @@
+# Core Django
+Django>=5.1,<6.1
+djangorestframework>=3.15.0
+drf-spectacular>=0.28.0
+django-crispy-forms>=2.3
+crispy-bootstrap5>=2024.10
+python-dotenv>=1.0.1
+
+# Production WSGI & Static Files
+gunicorn>=23.0.0
+whitenoise[brotli]>=6.8.0
+dj-database-url>=2.3.0
+
+# Database & Cache
+psycopg2-binary>=2.9.9
+redis>=5.2.0
+
+# Async & Tasks
+celery>=5.4.0
+
+# Images & Documents
+Pillow>=10.4.0
+reportlab>=4.2.5
+
+# Payment SDKs
+stripe>=11.2.0
+razorpay>=1.4.1
+
+# AI & Machine Learning
+scikit-learn>=1.5.0
+numpy>=1.26.0
+
+# Search & Utilities
+requests>=2.32.0
+
+# Testing & Coverage
+pytest>=8.3.0
+pytest-django>=4.9.0
+pytest-cov>=6.0.0

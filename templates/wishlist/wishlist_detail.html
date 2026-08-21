@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block title %}Your Wishlist | {{ SITE_NAME }}{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a href="{% url 'accounts:profile' %}" class="text-decoration-none">Your Account</a></li>
+            <li class="breadcrumb-item active" aria-current="page">Your Wishlist</li>
+        </ol>
+    </nav>
+
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+        <div>
+            <h3 class="fw-bold mb-1">Your Wishlist</h3>
+            <p class="text-muted small mb-0">{{ items.count }} saved items ready to buy</p>
+        </div>
+        <a href="{% url 'catalog:product_list' %}" class="btn btn-sm btn-outline-secondary">
+            <i class="bi bi-arrow-left me-1"></i> Continue Shopping
+        </a>
+    </div>
+
+    <!-- Wishlist Items Grid -->
+    <div class="row g-4">
+        {% for item in items %}
+        <div class="col-md-6 col-lg-3">
+            <div class="card card-premium h-100 product-card d-flex flex-column justify-content-between position-relative">
+                
+                <!-- Remove from wishlist button -->
+                <form action="{% url 'wishlist:wishlist_remove' item.product.id %}" method="POST" class="position-absolute top-0 end-0 m-2" style="z-index: 2;">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-sm btn-light rounded-circle shadow-sm border-0" title="Remove from wishlist" style="width: 32px; height: 32px; padding: 0;">
+                        <i class="bi bi-x-lg text-danger"></i>
+                    </button>
+                </form>
+
+                <!-- Image -->
+                <a href="{% url 'catalog:product_detail' item.product.slug %}" class="d-block p-3 text-center bg-white rounded-top" style="height: 180px; display: flex; align-items: center; justify-content: center;">
+                    {% if item.product.primary_image %}
+                        <img src="{{ item.product.primary_image.image.url }}" alt="{{ item.product.name }}" class="img-fluid" style="max-height: 160px; object-fit: contain;">
+                    {% else %}
+                        <div class="w-100 h-100 d-flex align-items-center justify-content-center bg-light rounded text-muted">
+                            <i class="bi bi-image fs-1"></i>
+                        </div>
+                    {% endif %}
+                </a>
+
+                <!-- Details -->
+                <div class="p-3 flex-grow-1 d-flex flex-column justify-content-between">
+                    <div>
+                        <div class="small text-muted mb-1">{{ item.product.brand }}</div>
+                        <h6 class="fw-bold mb-2">
+                            <a href="{% url 'catalog:product_detail' item.product.slug %}" class="text-dark text-decoration-none line-clamp-2" style="display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">
+                                {{ item.product.name }}
+                            </a>
+                        </h6>
+                    </div>
+
+                    <div>
+                        <div class="d-flex align-items-baseline gap-2 mb-3">
+                            <span class="fs-5 fw-bold text-dark">{{ CURRENCY_SYMBOL }}{{ item.product.effective_price|intcomma }}</span>
+                            {% if item.product.discount_price and item.product.discount_price < item.product.base_price %}
+                                <span class="small text-muted text-decoration-line-through">{{ CURRENCY_SYMBOL }}{{ item.product.base_price|intcomma }}</span>
+                            {% endif %}
+                        </div>
+
+                        <!-- Move to Cart Button -->
+                        <form action="{% url 'wishlist:wishlist_move_to_cart' item.product.id %}" method="POST">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-sm btn-amazon-primary w-100 fw-bold">
+                                <i class="bi bi-cart-plus me-1"></i> Move to Cart
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-12">
+            <div class="card card-premium p-5 text-center">
+                <i class="bi bi-heart fs-1 text-muted d-block mb-3"></i>
+                <h4>Your Wishlist is empty</h4>
+                <p class="text-muted small mb-4">Save items you love by clicking the heart icon on any product card.</p>
+                <div>
+                    <a href="{% url 'catalog:product_list' %}" class="btn btn-amazon-primary px-4 py-2 fw-bold">
+                        Explore Marketplace Products &rarr;
+                    </a>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+</div>
+{% endblock %}

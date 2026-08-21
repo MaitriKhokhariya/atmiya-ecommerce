@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+
+{% block title %}Sell on Atmiya - Vendor Registration | {{ SITE_NAME }}{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+
+    <!-- Vendor Hero Promo -->
+    <div class="card card-premium p-4 p-md-5 mb-4 bg-primary text-white" style="background: linear-gradient(135deg, #131921 0%, #232f3e 100%);">
+        <div class="row align-items-center g-4">
+            <div class="col-lg-7">
+                <span class="badge bg-warning text-dark fw-bold px-3 py-2 mb-3">ATMIYA SELLER NETWORK</span>
+                <h2 class="display-6 fw-bold text-white mb-3">Reach Millions of Shoppers Across India</h2>
+                <p class="lead text-white-50 mb-4">
+                    Join India's most trusted marketplace. List your products, scale your business with automated fulfillment tools, and enjoy competitive commission rates.
+                </p>
+                <div class="d-flex flex-wrap gap-4 text-white small">
+                    <div><i class="bi bi-shield-check text-warning fs-5 me-1"></i> Transparent 10% Flat Commission</div>
+                    <div><i class="bi bi-lightning-charge text-warning fs-5 me-1"></i> Fast Automated Payouts</div>
+                    <div><i class="bi bi-headset text-warning fs-5 me-1"></i> Dedicated Seller Support</div>
+                </div>
+            </div>
+            <div class="col-lg-5 text-center d-none d-lg-block">
+                <i class="bi bi-shop-window text-warning" style="font-size: 7rem; opacity: 0.85;"></i>
+            </div>
+        </div>
+    </div>
+
+    <!-- Application Form Card -->
+    <div class="card card-premium p-4 p-md-5" style="max-width: 850px; margin: 0 auto;">
+        
+        <h4 class="fw-bold mb-2">Register Your Business Storefront</h4>
+        <p class="text-muted small mb-4">
+            Please fill out your commercial and contact details. Our seller verification team will review your application within 24 hours.
+        </p>
+
+        <form method="POST" enctype="multipart/form-data">
+            {% csrf_token %}
+
+            <div class="mb-4">
+                <label class="form-label small fw-bold">Storefront Name *</label>
+                {{ form.store_name }}
+                <div class="form-text small">This will be your brand identity displayed on product listings.</div>
+                {% if form.store_name.errors %}
+                    <div class="text-danger small mt-1">{{ form.store_name.errors.0 }}</div>
+                {% endif %}
+            </div>
+
+            <div class="mb-4">
+                <label class="form-label small fw-bold">Store Description & Catalog Overview *</label>
+                {{ form.description }}
+                {% if form.description.errors %}
+                    <div class="text-danger small mt-1">{{ form.description.errors.0 }}</div>
+                {% endif %}
+            </div>
+
+            <div class="row g-3 mb-4">
+                <div class="col-md-6">
+                    <label class="form-label small fw-bold">Customer Support Email *</label>
+                    {{ form.support_email }}
+                    {% if form.support_email.errors %}
+                        <div class="text-danger small mt-1">{{ form.support_email.errors.0 }}</div>
+                    {% endif %}
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label small fw-bold">Seller Support Phone</label>
+                    {{ form.support_phone }}
+                    {% if form.support_phone.errors %}
+                        <div class="text-danger small mt-1">{{ form.support_phone.errors.0 }}</div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="mb-4">
+                <label class="form-label small fw-bold">Registered Business Address *</label>
+                {{ form.business_address }}
+                {% if form.business_address.errors %}
+                    <div class="text-danger small mt-1">{{ form.business_address.errors.0 }}</div>
+                {% endif %}
+            </div>
+
+            <div class="mb-4">
+                <label class="form-label small fw-bold">Tax Number / GSTIN (Optional)</label>
+                {{ form.tax_number }}
+                {% if form.tax_number.errors %}
+                    <div class="text-danger small mt-1">{{ form.tax_number.errors.0 }}</div>
+                {% endif %}
+            </div>
+
+            <div class="row g-3 mb-4">
+                <div class="col-md-6">
+                    <label class="form-label small fw-bold">Store Logo (Square)</label>
+                    {{ form.logo }}
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label small fw-bold">Store Banner (Landscape)</label>
+                    {{ form.banner }}
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-amazon-primary px-5 py-2 fw-bold fs-6">
+                Submit Seller Application
+            </button>
+
+        </form>
+
+    </div>
+
+</div>
+{% endblock %}

@@ -1,0 +1,46 @@
+# Git & System
+.git
+.gitignore
+.github
+.env
+.env.*
+!.env.docker.example
+!.env.example
+
+# Python cache & artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+.venv/
+ENV/
+
+# Testing & Coverage
+.pytest_cache/
+.coverage
+.coveragerc
+coverage_html_report/
+.tox/
+.nox/
+
+# IDE & Editor files
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace
+.DS_Store
+Thumbs.db
+
+# Database & Temporary media
+*.sqlite3
+*.db
+local_test_media/
+scratch/
+brain/
+
+# Node / Frontend builds
+node_modules/
+npm-debug.log
